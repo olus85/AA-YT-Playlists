@@ -1,72 +1,45 @@
-# Playlist Launcher
+# AutoBeats (v3.0)
 
-Playlist Launcher (formerly AA YT Playlists) is an Android Auto application that allows users to manage and play YouTube Music playlists — and **Jellyfin music libraries** — directly from their car's headunit. It acts as a transparent **Media Session Proxy** between Android Auto and YouTube Music, providing native playback controls, real-time metadata display, and seamless track/playlist launching.
+**AutoBeats** (ehemals *Playlist Launcher / AA YT Playlists*) ist ein eigenständiger, nativer **Jetpack Media3** Musik-Player und Playlist-Editor für Android & Android Auto (Coolwalk).
+
+Die App benötigt **keine** externe YouTube-Music-App, **keinen** Benachrichtigungszugriff und **keine** Overlay-Berechtigung mehr.
 
 ## Features
 
-- **Native Media Session Proxy**: Mirrors YouTube Music's playback state (title, artist, album art, progress) directly onto Android Auto's media interface in real time.
-- **Native Media Browser Hierarchy**: Playlists and tracks appear as native browsable/playable media items on the headunit — no templates, no legacy hacks.
-- **Native Jellyfin Playback**: Direct, high-performance integration with self-hosted Jellyfin music servers using `ExoPlayer` (Media3). Stream your private library directly within the app with full background support.
-- **Lyrics Cache (Room DB v6)**: Synchronized lyrics are persistently cached after the first retrieval. Subsequent loads are near-instant (< 50ms) and work entirely offline.
-- **Auto-Lyrics Foregrounding**: Automatically brings the app to the foreground and displays the synchronized lyrics dialog on every track change for a hands-free experience.
-- **Screen Keep-Awake**: Prevents the mobile display from timing out while the lyrics dialog is active.
-- **5-Tier Lyrics Support**: Synchronized lyrics via `NetEase Cloud Music` (Primary), `lrclib` (exact + fuzzy), `Megalobiz` scraping, and `Genius API` plain-text fallback.
-- **Shuffle Play**: One-tap shuffle-play for entire playlists (YouTube & Jellyfin), directly from the car's media UI.
-- **Background Playback Launch**: Starts playback even when the app isn't in the foreground, using Foreground Service promotion and `SYSTEM_ALERT_WINDOW` exemptions.
-- **Offline Track Caching**: Track lists (YouTube & Jellyfin) are cached in the Room database and served instantly on Android Auto.
-- **ReVanced Support**: Compatible with `app.rvx.android.apps.youtube.music`, `app.revanced.android.apps.youtube.music`, and the official `com.google.android.apps.youtube.music`.
+- **100 % Native Wiedergabe (Jetpack Media3 `ExoPlayer` + `MediaLibraryService`)**:
+  - Dual-Engine Audio-Extraktor: YouTube InnerTube `IOS` Client (primär, schnell) + `NewPipeExtractor v0.26.5` (Fallback).
+  - Stabiler Offline-Audio-Cache (`SimpleCache`, keyed by stabiler `trackId` statt ablaufender Stream-URLs) + **1-Tipp Offline-Playlist-Download**.
+- **Direkte YouTube Music InnerTube Engine (`WEB_REMIX`)**:
+  - Live-Suchvorschläge, Song-/Album-/Playlist-Suche, vollständiges Continuation-Paging für Playlisten mit > 100 Songs sowie automatische Radio-Warteschlangen (`RDAMVM`).
+  - Optionaler YouTube-Konto-Login (WebView-Cookie-Auth + `SAPISIDHASH`) zum 1-Tipp-Import eigener & privater Playlisten inkl. „Mag ich-Songs“.
+- **Vollständiger Smartphone Playlist-Editor (Material 3 Dark UI)**:
+  - Bottom Navigation (`Bibliothek`, `Suche`, `Einstellungen`), Mini-Player & Fullscreen `NowPlaying`-Ansicht mit dynamischen Cover-Farben und interaktiver Warteschlange.
+  - Eigene Playlisten erstellen, aus YouTube-Konto / URL / Share-Sheet importieren, Songs direkt per `+` hinzufügen, per Drag & Drop sortieren, Swipe-to-Delete mit Undo, Mehrfachauswahl (Kopieren/Verschieben/Löschen), Smart-Sync & Cover-Picker (2×2-Mosaik oder Web-Suche).
+- **Optimiertes Android Auto (Coolwalk) Headunit-Erlebnis**:
+  - Klare Top-Level-Tabs: `Playlisten` (Grid/Liste), `Schnellstart` (1-Tap Shuffle & Offline), `Verlauf`.
+  - Lokaler `AlbumArtContentProvider` für scharfe quadratische `600×600` Cover & `2×2`-Playlist-Mosaike.
+  - Sprach- & Tastatursuche (`onSearch` / `onPlayFromSearch`) mit automatischer Radio-Fortsetzung.
+  - Custom-Actions direkt am Headunit: **`Shuffle an/aus`** und **`♥ Merken`** (Ziel-Playlist in den Einstellungen frei wählbar).
+- **Optionale Jellyfin-Integration**:
+  - Standardmäßig ausgeblendet; in den Einstellungen aktivierbar (inkl. `X-Emby-Authorization` Header für Streaming & Artwork).
+- **Sekundäre Songtexte**:
+  - Nur auf Abruf am Smartphone über `lrclib.net` (kein Headunit-Ballast, kein Auto-Foregrounding).
 
-## Architecture
+## Installation für Android Auto
 
-```
-Android Auto Headunit
-    │
-    ├── MediaBrowser ──► YTMediaBrowserService
-    │                        │  (root → "Playlisten" folder → playlists → tracks)
-    │                        │
-    │                        ├── YouTube playlists  → MetadataFetcher (Invidious)
-    │                        │                        + Room DB cache (offline-first)
-    │                        │
-    │                        └── Jellyfin playlists → JellyfinRepository
-    │                                                  (REST API → Native ExoPlayer)
-    │
-    │   ◄── MediaSession ────┘  (mirrors YT Music OR Native Jellyfin state)
-    │
-    └── Transport Controls ──► MediaSyncManager ──► YT Music MediaController
-                                    ▲               OR Native Player Controls
-                                    │
-                               YTMediaProxyService
-                           (NotificationListenerService)
-                        discovers YT Music sessions via
-                           MediaSessionManager
-```
-
-## Required Permissions
-
-After installing, two permissions must be granted manually:
-
-1. **Notification Access** — Required for the proxy to discover YouTube Music's media session.
-2. **Display Over Other Apps** — Required to launch YouTube Music from the background when the app isn't in the foreground.
-
-Both permissions are requested via in-app banners that link directly to the relevant system settings.
-
-## Installation
-
-To ensure the application shows up correctly on Android Auto headunits (which often block side-loaded apps), install via ADB using the Play Store installer package:
+Damit Android Auto per ADB installierte Apps anzeigt, mit Play-Store-Installer-Attribuierung installieren:
 
 ```bash
-adb install -r -i "com.android.vending" app-release.apk
+adb install -r -i "com.android.vending" app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## Building from source
+## Bauen & Testen
 
-1. Clone the repository.
-2. Open the project in Android Studio.
-3. Build the project:
-   ```bash
-   ./gradlew assembleDebug
-   ```
+```bash
+./gradlew testDebugUnitTest
+./gradlew assembleDebug assembleRelease
+```
 
-## License
+## Lizenz
 
 MIT

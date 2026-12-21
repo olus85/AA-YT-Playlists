@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -8,30 +6,25 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-val localProperties = Properties()
-val localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localProperties.load(localPropertiesFile.inputStream())
-}
-
 android {
     namespace = "app.olus.ytmusic.autolauncher"
     compileSdk = 35
 
     defaultConfig {
         applicationId = "app.olus.ytmusic.autolauncher"
-        minSdk = 23
+        minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "2.6.1"
+        versionCode = 30
+        versionName = "3.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "GENIUS_ACCESS_TOKEN", "\"${localProperties.getProperty("GENIUS_ACCESS_TOKEN", "")}\"")
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -40,6 +33,7 @@ android {
     }
 
     buildFeatures {
+        compose = true
         viewBinding = false
         buildConfig = true
     }
@@ -47,22 +41,39 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
     }
 
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/DEPENDENCIES"
+            excludes += "/META-INF/LICENSE*"
+            excludes += "/META-INF/NOTICE*"
         }
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
     }
 }
 
 dependencies {
-    // Core Android
+    coreLibraryDesugaring(libs.desugar.jdk.libs.nio)
+
+    // Core & Lifecycle
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.palette.ktx)
 
     // Compose
     implementation(platform(libs.androidx.compose.bom))
@@ -71,40 +82,41 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
-    implementation("org.burnoutcrew.composereorderable:reorderable:0.9.6")
     debugImplementation(libs.androidx.ui.tooling)
 
-    // Room Database
+    // Reorderable drag & drop
+    implementation(libs.reorderable)
+
+    // Room
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // Coil for image loading
+    // Media3 (ExoPlayer + MediaLibraryService for Android Auto)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
+    implementation(libs.androidx.media3.datasource.okhttp)
+
+    // Networking & Extraction
+    implementation(libs.okhttp)
     implementation(libs.coil.compose)
+    implementation(libs.newpipe.extractor)
 
-    // Jsoup for metadata fetching
-    implementation(libs.jsoup)
-
-    // Android Auto
-    implementation("androidx.media:media:1.7.0")
-
-    // Security (EncryptedSharedPreferences for Jellyfin credentials)
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
-
-    // Media3 (ExoPlayer for native playback)
-    implementation("androidx.media3:media3-exoplayer:1.2.1")
-    implementation("androidx.media3:media3-datasource:1.2.1")
+    // Security
+    implementation(libs.androidx.security.crypto)
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
-
-    // Testing
-    testImplementation(libs.junit)
-    testImplementation("org.json:json:20231013")
-    androidTestImplementation(libs.androidx.test.ext.junit)
-    androidTestImplementation(libs.androidx.test.espresso.core)
+    implementation(libs.kotlinx.coroutines.guava)
 
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+
+    // Testing
+    testImplementation(libs.junit)
+    testImplementation(libs.org.json)
+    testImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
 }

@@ -3,4 +3,10 @@
     <external-files-path
         name="backups"
         path="." />
+    <cache-path
+        name="logs"
+        path="." />
+    <files-path
+        name="exports"
+        path="." />
 </paths>
